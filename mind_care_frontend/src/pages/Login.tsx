@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
+import axios from 'axios';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -30,6 +31,9 @@ const Login = () => {
     localStorage.setItem('userName', user.name);
     localStorage.setItem('userRole', user.role);
     localStorage.setItem('token', user.token);
+    
+    // Trigger custom event for same-tab auth state change
+    window.dispatchEvent(new Event('auth-change'));
   };
 
   // Handle Google OAuth redirect
@@ -45,38 +49,74 @@ const Login = () => {
     } else if (name && role && token) {
       handleLoginSuccess({ name, role, token });
       toast.success(`Welcome back, ${name}!`);
-      navigate('/'); // redirect to dashboard
+      
+      // Redirect based on user role
+      const dashboardPath = role === 'student' ? '/app/student-dashboard' : 
+                           role === 'admin' ? '/app/admin-dashboard' : '/app';
+      navigate(dashboardPath);
     }
   }, [location, navigate]);
 
   const handleLogin = async (e: React.FormEvent) => {
-  e.preventDefault();
-  setIsLoading(true);
-
-  try {
-    // Replace this with your actual login API call
-    const res = await axios.post('/api/auth/login', credentials, { withCredentials: true });
-    const user = res.data.user;
-
-    if (user) {
-      handleLoginSuccess({
-        name: user.name,
-        role: user.role,
-        token: user.token,
-      });
-
-      toast.success('Logged in successfully!');
-      navigate('/'); // redirect after login
-    } else {
-      toast.error('Login failed. Please check your credentials.');
+    e.preventDefault();
+    
+    // Validation
+    if (!credentials.email || !credentials.password) {
+      toast.error('Please fill in all fields');
+      return;
     }
-  } catch (error) {
-    console.error(error);
-    toast.error('Login failed. Please try again.');
-  } finally {
-    setIsLoading(false);
-  }
-};
+
+    if (!credentials.email.includes('@')) {
+      toast.error('Please enter a valid email address');
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      const res = await axios.post('http://localhost:5000/auth/login', credentials, { 
+        withCredentials: true,
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      const user = res.data.user;
+
+      if (user) {
+        handleLoginSuccess({
+          name: user.name,
+          role: user.role,
+          token: user.token,
+        });
+
+        toast.success(`Welcome back, ${user.name}!`);
+        
+        // Redirect based on user role
+        const dashboardPath = user.role === 'student' ? '/app/student-dashboard' : 
+                             user.role === 'admin' ? '/app/admin-dashboard' : '/app';
+        navigate(dashboardPath);
+      } else {
+        toast.error('Login failed. Please check your credentials.');
+      }
+    } catch (error: any) {
+      console.error('Login error:', error);
+      
+      if (error.response) {
+        // Server responded with error status
+        const errorMessage = error.response.data?.message || 'Login failed';
+        toast.error(errorMessage);
+      } else if (error.request) {
+        // Network error
+        toast.error('Unable to connect to server. Please check your connection.');
+      } else {
+        // Other error
+        toast.error('An unexpected error occurred. Please try again.');
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
 
   const handleRoleChange = (role: 'student' | 'counselor' | 'admin') => {

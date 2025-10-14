@@ -1,10 +1,11 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import QuickMoodHeader from '@/components/dashboard/QuickMoodHeader';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { toast } from '@/components/ui/sonner';
 import {
   Heart,
   Menu,
@@ -42,6 +43,37 @@ type NavItem = {
 
 const Header = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [user, setUser] = useState<{name: string, role: string} | null>(null);
+  const navigate = useNavigate();
+
+  // Get user info from localStorage
+  useEffect(() => {
+    const userName = localStorage.getItem('userName');
+    const userRole = localStorage.getItem('userRole');
+    
+    if (userName && userRole) {
+      setUser({ name: userName, role: userRole });
+    }
+  }, []);
+
+  const handleLogout = () => {
+    // Clear localStorage
+    localStorage.removeItem('token');
+    localStorage.removeItem('userName');
+    localStorage.removeItem('userRole');
+    
+    // Update state
+    setUser(null);
+    
+    // Trigger custom event for same-tab auth state change
+    window.dispatchEvent(new Event('auth-change'));
+    
+    // Show success message
+    toast.success('Logged out successfully');
+    
+    // Redirect to home page
+    navigate('/');
+  };
 
   const navItems: NavItem[] = [
     { name: 'Dashboard', href: '/app/dashboard', icon: BarChart },
@@ -92,6 +124,59 @@ const Header = () => {
           <div className="hidden sm:block">
             <ThemeToggle />
           </div>
+
+          {/* User Menu */}
+          {user && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="relative h-10 w-10 rounded-full">
+                  <Avatar className="h-10 w-10">
+                    <AvatarImage src="" alt={user.name} />
+                    <AvatarFallback className="bg-primary/10 text-primary font-semibold">
+                      {user.name.charAt(0).toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-56" align="end" forceMount>
+                <DropdownMenuLabel className="font-normal">
+                  <div className="flex flex-col space-y-1">
+                    <p className="text-sm font-medium leading-none">{user.name}</p>
+                    <p className="text-xs leading-none text-muted-foreground capitalize">
+                      {user.role}
+                    </p>
+                  </div>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link to="/app/profile" className="flex items-center">
+                    <User className="mr-2 h-4 w-4" />
+                    <span>Profile</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link to="/app/theme-settings" className="flex items-center">
+                    <Palette className="mr-2 h-4 w-4" />
+                    <span>Theme Settings</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link to="/app/notifications" className="flex items-center">
+                    <Bell className="mr-2 h-4 w-4" />
+                    <span>Notifications</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  className="text-red-600 focus:text-red-600 cursor-pointer"
+                  onClick={handleLogout}
+                >
+                  <LogOut className="mr-2 h-4 w-4" />
+                  <span>Log out</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
 
           {/* Mobile Menu Button */}
           <Button

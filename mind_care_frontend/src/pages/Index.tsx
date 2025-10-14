@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import Footer from '@/components/layout/Footer';
+import SmartGetStarted from '@/components/ui/SmartGetStarted';
 import heroImage from '@/assets/freepik__retouch__90823.png';
 import {
   MessageCircle,
@@ -258,9 +259,10 @@ const Index = () => {
               </span>
             </div>
             <div className="flex items-center space-x-4">
-              <Button asChild variant="default" className="bg-gradient-primary hover:shadow-glow ">
-                <Link to="/login">Get Started</Link>
-              </Button>
+              <SmartGetStarted 
+                variant="default" 
+                className="bg-gradient-primary hover:shadow-glow"
+              />
             </div>
           </div>
         </header>

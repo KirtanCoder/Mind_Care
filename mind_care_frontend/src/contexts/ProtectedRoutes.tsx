@@ -14,9 +14,30 @@ const ProtectedRoute = ({ children, roles }: ProtectedRouteProps) => {
   useEffect(() => {
     const checkAuth = async () => {
       try {
-        const res = await axios.get("/api/auth/me", { withCredentials: true });
-        setUser(res.data.user);
-      } catch {
+        // First check localStorage for token
+        const token = localStorage.getItem('token');
+        const userName = localStorage.getItem('userName');
+        const userRole = localStorage.getItem('userRole');
+
+        if (token && userName && userRole) {
+          // If we have local storage data, use it
+          setUser({ name: userName, role: userRole, token });
+        } else {
+          // Otherwise, verify with server
+          const res = await axios.get("http://localhost:5000/auth/me", { 
+            withCredentials: true,
+            headers: {
+              'Authorization': `Bearer ${token}`
+            }
+          });
+          setUser(res.data.user);
+        }
+      } catch (error) {
+        console.error('Auth check failed:', error);
+        // Clear invalid tokens
+        localStorage.removeItem('token');
+        localStorage.removeItem('userName');
+        localStorage.removeItem('userRole');
         setUser(null);
       } finally {
         setLoading(false);
@@ -28,7 +49,12 @@ const ProtectedRoute = ({ children, roles }: ProtectedRouteProps) => {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        Checking authentication...
+        <div className="space-y-4 text-center">
+          <div className="animate-pulse">
+            <div className="w-8 h-8 bg-primary/20 rounded-full mx-auto mb-2" />
+            <div className="text-muted-foreground">Checking authentication...</div>
+          </div>
+        </div>
       </div>
     );
   }
